@@ -123,27 +123,7 @@ node --check web/pet.js
 
 调试：打开 `http://localhost:5177/?petDebug=1`，宠物容器里会显示参数 HUD，控制台可用 `window.__pet` 检查状态。
 
----
-
-## 发布到 GitHub（新手版）
-
-先在 GitHub 网页上新建一个**空仓库**（不要勾选 README / .gitignore / License），然后在本地执行：
-
-```bash
-cd /Users/weijiarui/Documents/deepseek-harness/default-workspace/dsh-live2d-pet-web
-git init
-git add .
-git commit -m "feat: initial web overlay version"
-git branch -M main
-git remote add origin https://github.com/yeeeWei/dsh-live2d-pet.git
-git push -u origin main
-```
-
-几个容易踩的点：
-
-- `web/vendor/live2dcubismcore.min.js` 与 `web/model/` 都已被忽略，不会推上去。
-- 模型请放在 `~/.dsh/pet-models/DeepSeek`（或设置 `PET_MODEL_DIR`），不要把模型文件提交进仓库。
-- 如果推送要求登录，用 GitHub 的 Personal Access Token 或 `gh auth login`，不要用账号密码。
+开发约定与提交方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ---
 
