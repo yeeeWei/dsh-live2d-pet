@@ -1,5 +1,5 @@
 {
-  "name": "dsh-live2d-pet-web",
+  "name": "dsh-live2d-pet",
   "version": "0.1.0",
   "description": "把 Live2D 模型做成常驻 DSH 网页右下角的桌宠：待机、眨眼、视线跟随鼠标、戳一戳有反应。与 DSH 界面同层，不是独立悬浮窗。",
   "type": "module",

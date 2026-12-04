@@ -1,5 +1,5 @@
 /**
- * dsh-live2d-pet-web —— 宿主半侧
+ * dsh-live2d-pet —— 宿主半侧
  *
  * 和旧版（独立 Electron 透明窗）最大的区别：
  *   - 这里不拉起任何进程，只做两件事：把 web/ 目录挂成静态路由，
@@ -15,7 +15,7 @@ import { resolveModelDir } from './lib/paths.js';
 import { createCoreHandler, CORE_FILE } from './lib/cubism-core.js';
 
 /** 插件名（必须与 cordis.patch.yml 的 row name 一致） */
-export const name = 'dsh-live2d-pet-web';
+export const name = 'dsh-live2d-pet';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WEB_ROOT = path.join(here, 'web');

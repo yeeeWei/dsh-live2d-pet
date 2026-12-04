@@ -1,10 +1,10 @@
-# dsh-live2d-pet-web
+# dsh-live2d-pet
 
 把一份 Live2D 模型做成 **DeepSeek Harness（DSH）网页右下角的桌宠**：会待机、眨眼、跟随鼠标转视线，戳一下有反应，可以拖着走。
 
 和常见的“独立透明窗桌宠”不同，这个版本**渲染在 DSH 页面里**，和聊天界面同层，不会把桌宠窗口提到所有应用最前面。鼠标跟踪也直接来自页面 `pointermove`，比主进程轮询更跟手。
 
-> 这是原 `dsh-live2d-pet`（Electron 独立窗版）的网页同层重制版。旧版保持不动，本仓库是新的开源实现。
+> 这是原 Electron 独立窗版桌宠的网页同层重制版。旧版保持不动，本仓库是新的开源实现。
 
 ---
 
@@ -40,7 +40,7 @@
 export PET_MODEL_DIR=/path/to/your/model
 ```
 
-> 模型目录的整理方式与原 `dsh-live2d-pet` 相同；如果你手上是原始 VTS 模型，需要先转换成
+> 模型目录的整理方式与原独立窗版相同；如果你手上是原始 VTS 模型，需要先转换成
 > Cubism Web 运行时能读的 `pet.model3.json` 形态。
 
 ### 2. 本地预览（不用装 DSH）
@@ -61,7 +61,7 @@ npm run setup
 ### 3. 装进 DSH
 
 ```bash
-dsh plugin --profile web add link:/绝对路径/dsh-live2d-pet-web
+dsh plugin --profile web add link:/绝对路径/dsh-live2d-pet
 ```
 
 然后**重启 `dsh web`**（运行中的进程不会重读插件列表）。刷新页面后，右下角就会出现桌宠。
@@ -86,7 +86,7 @@ dsh plugin --profile web add link:/绝对路径/dsh-live2d-pet-web
 ## 项目结构
 
 ```
-dsh-live2d-pet-web/
+dsh-live2d-pet/
 ├── index.js                 # 宿主半侧：注册模型/Core/静态路由 + 向 DSH 页面注入 app.js
 ├── lib/
 │   ├── serve.js             # 只读静态文件服务（路径越权校验 + MIME）
