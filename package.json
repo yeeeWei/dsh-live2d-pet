@@ -1,0 +1,38 @@
+{
+  "name": "dsh-live2d-pet-web",
+  "version": "0.1.0",
+  "description": "把 Live2D 模型做成常驻 DSH 网页右下角的桌宠：待机、眨眼、视线跟随鼠标、戳一戳有反应。与 DSH 界面同层，不是独立悬浮窗。",
+  "type": "module",
+  "main": "index.js",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "live2d",
+    "desktop-pet",
+    "widget"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "node scripts/fetch-cubism-core.mjs",
+    "preview": "node scripts/preview-server.mjs"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "web",
+    "scripts/fetch-cubism-core.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "NOTICE.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

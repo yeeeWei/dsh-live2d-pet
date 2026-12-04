@@ -1,0 +1,201 @@
+/*
+ * 桌宠在页面里的样式。所有选择器都收敛在 #dsh-live2d-pet-root 下，
+ * 避免和 DSH 自己的样式打架。
+ */
+
+#dsh-live2d-pet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none; /* 只有宠物本体和菜单接收点击 */
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#dsh-live2d-pet-root #stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 320px;
+  height: 460px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#dsh-live2d-pet-root #stage canvas {
+  display: block;
+  background: transparent;
+}
+
+#dsh-live2d-pet-root #hud {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font: 11px/1.4 -apple-system, "PingFang SC", sans-serif;
+  color: #dff0f8;
+  background: rgba(8, 20, 30, 0.62);
+  border: 1px solid rgba(120, 180, 210, 0.3);
+  pointer-events: none;
+  white-space: pre;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  max-width: 92%;
+}
+
+#dsh-live2d-pet-root #hud.on {
+  opacity: 1;
+}
+
+#dsh-live2d-pet-root #menu,
+#dsh-live2d-pet-root #submenu {
+  position: absolute;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(9, 18, 27, 0.95);
+  border: 1px solid rgba(120, 180, 210, 0.35);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  font: 12px/1.4 -apple-system, "PingFang SC", sans-serif;
+  color: #dceefa;
+  display: none;
+  z-index: 20;
+  max-height: 92%;
+  overflow-y: auto;
+  pointer-events: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+#dsh-live2d-pet-root #menu::-webkit-scrollbar,
+#dsh-live2d-pet-root #submenu::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+#dsh-live2d-pet-root #menu {
+  width: 150px;
+}
+
+#dsh-live2d-pet-root #submenu {
+  width: 132px;
+  z-index: 21;
+}
+
+#dsh-live2d-pet-root #menu.on,
+#dsh-live2d-pet-root #submenu.on {
+  display: block;
+  animation: dsh-pet-menu-in 0.12s ease-out;
+}
+
+@keyframes dsh-pet-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#dsh-live2d-pet-root #menu button,
+#dsh-live2d-pet-root #submenu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#dsh-live2d-pet-root #menu button:hover,
+#dsh-live2d-pet-root #menu button.hot,
+#dsh-live2d-pet-root #submenu button:hover {
+  background: rgba(90, 160, 200, 0.28);
+}
+
+#dsh-live2d-pet-root #menu button > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#dsh-live2d-pet-root #menu button .more {
+  color: #7fa8bd;
+  font-size: 11px;
+  flex: none;
+  padding-left: 8px;
+}
+
+#dsh-live2d-pet-root #menu .sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(120, 180, 210, 0.22);
+}
+
+#dsh-live2d-pet-root #menu .dim {
+  color: #8fb0c4;
+}
+
+#dsh-live2d-pet-root #submenu .head {
+  padding: 3px 9px 5px;
+  color: #7fa8bd;
+  font-size: 11px;
+}
+
+#dsh-live2d-pet-root #label {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font: 11px/1.5 -apple-system, "PingFang SC", sans-serif;
+  color: #d8ecf7;
+  background: rgba(8, 20, 30, 0.55);
+  border: 1px solid rgba(120, 180, 210, 0.25);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+#dsh-live2d-pet-root #label.on {
+  opacity: 1;
+}
+
+#dsh-live2d-pet-root #fatal {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: none;
+  max-width: min(560px, 90vw);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: 12px/1.5 -apple-system, "PingFang SC", sans-serif;
+  color: #ffd9d9;
+  background: rgba(60, 10, 10, 0.9);
+  border: 1px solid rgba(255, 120, 120, 0.5);
+  white-space: pre-wrap;
+  overflow: auto;
+  pointer-events: auto;
+}
+
+#dsh-live2d-pet-root #fatal.on {
+  display: block;
+}
