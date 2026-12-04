@@ -135,7 +135,7 @@ git init
 git add .
 git commit -m "feat: initial web overlay version"
 git branch -M main
-git remote add origin https://github.com/<你的用户名>/dsh-live2d-pet-web.git
+git remote add origin https://github.com/yeeeWei/dsh-live2d-pet.git
 git push -u origin main
 ```
 
