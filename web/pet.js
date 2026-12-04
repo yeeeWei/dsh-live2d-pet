@@ -101,8 +101,6 @@
       antialias: true,
       powerPreference: 'low-power',
       autoDensity: false,
-      // 命中检测要在事件里读画布 alpha；不保留绘制缓冲的话，帧结束后读到的全是透明
-      preserveDrawingBuffer: true,
     });
     document.getElementById('stage').appendChild(app.view);
     app.view.style.width = '100%';
@@ -2344,6 +2342,14 @@
       look.update(dt);
     });
 
+    // 从后台标签页回来时，浏览器可能刚丢弃/重建过 GPU 资源。
+    // 重置计时并立刻渲染一帧，避免把离开期间的时间当成一个大步长。
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      lastFrame = performance.now();
+      app.render();
+    });
+
     /* ---- 鼠标交互：按画布 alpha 命中，透明区域把事件还给页面 ---- */
     const stageEl = document.getElementById('stage');
     const canvasEl = app.view;
@@ -2367,6 +2373,9 @@
       try {
         const x = Math.floor((clientX - rect.left) * (canvasEl.width / rect.width));
         const y = Math.floor((clientY - rect.top) * (canvasEl.height / rect.height));
+        // 没开 preserveDrawingBuffer：同一个任务里先重绘再读，避免读到已清空的缓冲。
+        // 只在按下/右键时发生，不进入逐帧路径。
+        app.renderer.render(app.stage);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.readPixels(x, canvasEl.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, alphaBuf);
         return alphaBuf[3] > 8;   // 留一点抗锯齿边缘
