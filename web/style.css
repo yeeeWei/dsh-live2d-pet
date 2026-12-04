@@ -17,7 +17,7 @@
   top: 0;
   width: 320px;
   height: 460px;
-  pointer-events: auto;
+  pointer-events: none; /* 命中检测按画布 alpha 做，透明区域不拦页面事件 */
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -26,6 +26,7 @@
 #dsh-live2d-pet-root #stage canvas {
   display: block;
   background: transparent;
+  pointer-events: none; /* 命中由 window 捕获 + alpha 判定负责 */
 }
 
 #dsh-live2d-pet-root #hud {

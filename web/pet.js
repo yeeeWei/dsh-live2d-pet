@@ -65,6 +65,7 @@
   const hud = document.getElementById('hud');
   const labelEl = document.getElementById('label');
   const menuEl = document.getElementById('menu');
+  const submenuEl = document.getElementById('submenu');
   const fatalEl = document.getElementById('fatal');
   const rnd = (min, max) => min + Math.random() * (max - min);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -100,10 +101,13 @@
       antialias: true,
       powerPreference: 'low-power',
       autoDensity: false,
+      // 命中检测要在事件里读画布 alpha；不保留绘制缓冲的话，帧结束后读到的全是透明
+      preserveDrawingBuffer: true,
     });
     document.getElementById('stage').appendChild(app.view);
     app.view.style.width = '100%';
     app.view.style.height = '100%';
+    app.view.style.pointerEvents = 'none';   // 命中交给 window 捕获 + alpha 判定
     return app;
   }
 
@@ -2337,36 +2341,80 @@
       look.update(dt);
     });
 
-    /* ---- 鼠标交互：拖窗口 / 戳 / 右键 ---- */
+    /* ---- 鼠标交互：按画布 alpha 命中，透明区域把事件还给页面 ---- */
     const stageEl = document.getElementById('stage');
+    const canvasEl = app.view;
+    const alphaBuf = new Uint8Array(4);
     let press = null;
+    let suppressClickUntil = 0;
+    let menuOpen = false;
+
+    /**
+     * 光标是否落在模型真正画出来的像素上。
+     * #stage 是 320×460 的矩形，但角色只占其中一部分；透明处若也接管事件，
+     * 就会吞掉页面右下角的点击。这里直接读 WebGL 画布的 alpha 做逐像素判定。
+     */
+    function hitPet(clientX, clientY) {
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      if (!canvasEl.width || !canvasEl.height) return false;
+      if (clientX < rect.left || clientX >= rect.right || clientY < rect.top || clientY >= rect.bottom) return false;
+      const gl = app.renderer.gl;
+      if (!gl) return true;   // 没有 WebGL 上下文时退回整块可点，至少不丢交互
+      try {
+        const x = Math.floor((clientX - rect.left) * (canvasEl.width / rect.width));
+        const y = Math.floor((clientY - rect.top) * (canvasEl.height / rect.height));
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(x, canvasEl.height - 1 - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, alphaBuf);
+        return alphaBuf[3] > 8;   // 留一点抗锯齿边缘
+      } catch {
+        return true;
+      }
+    }
+
+    function isOverlayUi(target) {
+      return Boolean(target && (menuEl.contains(target) || submenuEl.contains(target) || fatalEl.contains(target)));
+    }
 
     /** 手势统一收尾：无论正常松手、被菜单吞掉、还是 pointercancel，都从这里复位 */
     function endGesture() {
       const was = press;
       press = null;
-      stageEl.style.cursor = '';
+      document.documentElement.style.cursor = '';
       if (!was) return { was: null };
       if (B) B.dragEnd();
       if (was.moved) brain.setDragging(false);   // 拖过就一定要把 dragging 复位
       return { was };
     }
 
-    stageEl.addEventListener('pointerdown', (e) => {
-      if (brain.state.loading) return;      // 发呆中：拖不动、也戳不动
+    // 捕获阶段监听整页：透明处不拦截，事件继续落到下面的真实页面元素上
+    window.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      // 菜单开着时，这一次左键是"关菜单"，不要同时开始拖窗口
-      if (menuOpen) return;
+      if (isOverlayUi(e.target)) return;          // 菜单/错误提示自己处理
+      if (menuOpen) {
+        const onPet = hitPet(e.clientX, e.clientY);
+        closeMenu();                              // 菜单开着时，这一下只负责关菜单
+        if (onPet) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressClickUntil = performance.now() + 600;
+        }
+        return;
+      }
+      if (brain.state.loading) return;            // 发呆中：拖不动、也戳不动
+      if (!hitPet(e.clientX, e.clientY)) return;  // 透明区域：交给页面
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClickUntil = performance.now() + 600;   // 吞掉随后合成的 click
       press = { x: e.clientX, y: e.clientY, moved: false, t: performance.now(), samples: [] };
       if (B) B.dragStart(e.clientX, e.clientY);
-      stageEl.style.cursor = 'grabbing';
-      stageEl.setPointerCapture?.(e.pointerId);
-    });
+      document.documentElement.style.cursor = 'grabbing';
+    }, true);
 
-    stageEl.addEventListener('pointermove', (e) => {
-      // 没按键了（在窗口外松手、或者 up 事件丢了）→ 补收尾，别让窗口粘着鼠标走
-      if (press && e.buttons === 0) { endGesture(); return; }
+    window.addEventListener('pointermove', (e) => {
       if (!press) return;
+      // 没按键了（在窗口外松手、或者 up 事件丢了）→ 补收尾，别让窗口粘着鼠标走
+      if (e.buttons === 0) { endGesture(); return; }
       const dx = e.clientX - press.x;
       const dy = e.clientY - press.y;
       if (!press.moved && Math.hypot(dx, dy) > 3) {
@@ -2385,33 +2433,42 @@
         const dtm = Math.max(8, now - first.t);
         const speed = Math.hypot(e.clientX - first.x, e.clientY - first.y) / dtm;
         if (speed > 1.1) brain.setDragFast(true);   // ≈1100 px/s 以上算"猛"
+        if (B) B.dragMove(e.clientX, e.clientY);
+        e.preventDefault();
+        e.stopPropagation();
       }
-      if (press.moved && B) B.dragMove(e.clientX, e.clientY);
-    });
+    }, true);
 
-    stageEl.addEventListener('pointerup', (e) => {
-      if (e.button !== 0) return;             // 右键松手不参与手势
-      const swallow = swallowNextClick;        // 这一下是"关菜单"，不戳宠物
-      const held = press ? performance.now() - press.t : 1e9;
+    window.addEventListener('pointerup', (e) => {
+      if (e.button !== 0 || !press) return;
+      const held = performance.now() - press.t;
       const { was } = endGesture();            // 手势一定要收尾（含 dragEnd / dragging 复位）
-      if (swallow) { swallowNextClick = false; return; }
+      e.preventDefault();
+      e.stopPropagation();
       if (!was || was.moved) return;
       if (held < 600) {
-        try { model.tap(e.offsetX, e.offsetY); } catch { /* 忽略 */ }
+        // tap 要的是画布内坐标，不是 offsetX（现在事件的 target 是页面元素）
+        const rect = canvasEl.getBoundingClientRect();
+        try { model.tap(e.clientX - rect.left, e.clientY - rect.top); } catch { /* 忽略 */ }
         brain.poke();
       }
-    });
+    }, true);
 
     // up 丢了也要复位（窗口外松手 / 系统取消 / 拖拽途中被隐藏）
-    stageEl.addEventListener('pointercancel', () => endGesture());
-    stageEl.addEventListener('lostpointercapture', () => endGesture());
-    window.addEventListener('blur', () => endGesture());
+    window.addEventListener('pointercancel', () => { if (press) endGesture(); }, true);
+    window.addEventListener('blur', () => { if (press) endGesture(); });
+
+    // 被桌宠吃掉的那次按下会再合成一个 click；在捕获阶段吞掉它，页面就不会误触
+    window.addEventListener('click', (e) => {
+      if (performance.now() > suppressClickUntil) return;
+      suppressClickUntil = 0;
+      if (isOverlayUi(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
 
     /* ---- 自绘右键菜单：动作目录（带二级"具体选项"） ---- */
-    const submenuEl = document.getElementById('submenu');
     let menuAnchor = null;
-    let menuOpen = false;
-    let swallowNextClick = false;
     let hoverTimer = 0;
 
     function hideSubmenu() {
@@ -2461,12 +2518,11 @@
       submenuEl.style.top = Math.max(4, top) + 'px';
     }
 
-    function closeMenu(swallow) {
+    function closeMenu() {
       menuOpen = false;
       hideSubmenu();
       menuEl.classList.remove('on');
       menuEl.innerHTML = '';
-      if (swallow) swallowNextClick = true;
     }
 
     /** 菜单锚点就是右键那一瞬间的视口坐标（覆盖层铺满整页，不需要屏幕坐标换算） */
@@ -2569,43 +2625,35 @@
     submenuEl.addEventListener('mouseenter', () => clearTimeout(hoverTimer));
     submenuEl.addEventListener('mouseleave', hideSubmenuSoon);
 
-    stageEl.addEventListener('contextmenu', (e) => {
+    // 右键：只有按在可见像素上才接管；透明处保留浏览器原生菜单
+    window.addEventListener('contextmenu', (e) => {
+      if (isOverlayUi(e.target)) return;
+      if (!hitPet(e.clientX, e.clientY)) return;
       e.preventDefault();
+      e.stopPropagation();
       if (brain.state.loading) return;      // 发呆中：右键也不出菜单
-      if (menuOpen) { closeMenu(false); return; }
+      if (menuOpen) { closeMenu(); return; }
       openMenu(e.clientX, e.clientY);
-    });
-
-    // 点窗口里任何地方（空白、模型、菜单外）都先关菜单；这一次点击不算"戳宠物"
-    stageEl.addEventListener('pointerdown', (e) => { if (menuOpen && e.button === 0) closeMenu(true); }, true);
+    }, true);
 
     // 点到窗口外面（应用失焦）也关
-    if (B && B.onWindowBlur) B.onWindowBlur(() => { if (menuOpen) closeMenu(false); });
-
-    // 点页面其它地方也把菜单收掉
-    document.addEventListener('pointerdown', (e) => {
-      if (!menuOpen) return;
-      if (menuEl.contains(e.target) || submenuEl.contains(e.target) || stageEl.contains(e.target)) return;
-      closeMenu(false);
-    }, true);
+    if (B && B.onWindowBlur) B.onWindowBlur(() => { if (menuOpen) closeMenu(); });
 
     window.addEventListener('keydown', (e) => {
       if (!menuOpen) return;
-      if (e.key === 'Escape') closeMenu(false);
+      if (e.key === 'Escape') closeMenu();
     });
 
     if (DEBUG) {
       // 详情面板默认不显示，鼠标移进来才浮出来，离开 1.8 秒后淡出——不挡模型
       let hudTimer = 0;
-      stageEl.addEventListener('pointermove', () => {
+      window.addEventListener('pointermove', (e) => {
+        const r = canvasEl.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom) return;
         hud.classList.add('on');
         clearTimeout(hudTimer);
         hudTimer = setTimeout(() => hud.classList.remove('on'), 1800);
-      });
-      stageEl.addEventListener('pointerleave', () => {
-        clearTimeout(hudTimer);
-        hud.classList.remove('on');
-      });
+      }, { passive: true });
 
       app.ticker.add(() => {
         const s = brain.state;

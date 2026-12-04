@@ -49,7 +49,7 @@
     // 关键样式内联一份：即使 style.css 还没加载完，PIXI 初始化时也能拿到非零尺寸
     root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;';
     root.innerHTML = [
-      '<div id="stage" style="position:absolute;left:0;top:0;width:320px;height:460px;pointer-events:auto;"></div>',
+      '<div id="stage" style="position:absolute;left:0;top:0;width:320px;height:460px;pointer-events:none;"></div>',
       '<div id="hud"></div>',
       '<div id="fatal"></div>',
       '<div id="label"></div>',
