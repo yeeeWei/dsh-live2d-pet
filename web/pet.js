@@ -2284,6 +2284,9 @@
     }
     window.addEventListener('dsh-pet-resize', refitViewport);
     window.addEventListener('resize', refitViewport);
+    // 首次 B.resize 在监听器挂上之前就发过事件了。这里补一次，
+    // 否则画布缓冲还停留在 320×460，而 CSS 容器已经缩到 80%，会被非等比拉伸。
+    refitViewport();
 
     // 网页版不加载覆盖层（铁盆等道具已从开源版裁掉）
     const overlay = null;
